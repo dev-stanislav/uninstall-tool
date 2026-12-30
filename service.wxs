@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="FE963117-05C5-487E-ACEB-CC0BF9AEC124" UpgradeCode="F24E4789-B48C-484E-88D6-E6C6CE624AEF" Name="uninstall-tool Background Service"
+           Language="1033" Manufacturer="uninstall-tool" Version="1.3.0">
+    <Package InstallerVersion="500" InstallScope="perMachine" InstallPrivileges="elevated"
+             Compressed="yes" Description="Optional installation history for Windows x64" />
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer service is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Property Id="UNINSTALL_TOOL_WINBUILD">
+      <RegistrySearch Id="WindowsBuildSearch" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentBuildNumber" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="Windows 10 or 11 x64 is required.">Installed OR (VersionNT64 AND UNINSTALL_TOOL_WINBUILD &gt;= 10240)</Condition>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="ServiceDir" Name="uninstall-tool">
+          <Component Id="HistoryService" Guid="E48CE4DD-B2DD-4562-879F-F7B5A06C3D64" Win64="yes">
+            <File Id="ServiceExe" Name="uninstall-tool-service.exe" KeyPath="yes"
+                  Source="$(var.SourceDir)\uninstall-tool-service.exe" />
+            <ServiceInstall Id="MonitorInstaller" Name="UninstallToolMonitor" DisplayName="uninstall-tool Background Service"
+                            Description="Records machine-wide application and service registration changes in the Windows Application log."
+                            Type="ownProcess" Start="auto" Account="NT AUTHORITY\LocalService" ErrorControl="normal" Vital="yes" />
+            <ServiceControl Id="MonitorControl" Name="UninstallToolMonitor" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+            <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\Application\UninstallToolMonitor">
+              <RegistryValue Name="EventMessageFile" Type="expandable" Value="[#ServiceExe]" />
+              <RegistryValue Name="TypesSupported" Type="integer" Value="4" />
+            </RegistryKey>
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Background" Title="Background installation history" Level="1" AllowAdvertise="no">
+      <ComponentRef Id="HistoryService" />
+    </Feature>
+  </Product>
+</Wix>

@@ -1,0 +1,9 @@
+build/
+dist/
+*.obj
+*.ilk
+*.pdb
+*.res
+*.user
+.vs/
+settings.ini

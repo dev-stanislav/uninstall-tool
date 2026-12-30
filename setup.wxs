@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <!-- Assign a new Product Id when changing the release version. Keep UpgradeCode unchanged. -->
+  <Product Id="4EC99D69-9047-4111-844E-1DB583B2746E" Language="1033" Name="uninstall-tool" Manufacturer="uninstall-tool" Version="1.3.0"
+           UpgradeCode="C79B141B-D87B-454F-8916-91B1C56A9123">
+    <Package InstallerVersion="500" InstallScope="perUser" InstallPrivileges="limited"
+             Compressed="yes" Description="uninstall-tool for Windows x64" />
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of uninstall-tool is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="UninstallTool.ico" SourceFile="uninstall-tool.ico" />
+    <Property Id="ARPPRODUCTICON" Value="UninstallTool.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="INSTALLLEVEL" Value="1" />
+    <Property Id="UNINSTALL_TOOL_WINBUILD">
+      <RegistrySearch Id="WindowsBuildSearch" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentBuildNumber" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="uninstall-tool requires Windows 10 or Windows 11 x64.">
+      Installed OR (VersionNT64 AND UNINSTALL_TOOL_WINBUILD &gt;= 10240)
+    </Condition>
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="UserPrograms" Name="Programs">
+          <Directory Id="INSTALLFOLDER" Name="uninstall-tool">
+            <Component Id="DesktopApp" Guid="0B2B379A-4AAE-4593-A4A3-C9EA723810DD" Win64="yes">
+              <File Id="UninstallToolExe" Name="uninstall-tool.exe" Source="$(var.SourceDir)\uninstall-tool.exe" />
+              <File Id="InterOFL" Name="Inter-OFL.txt" Source="assets\fonts\OFL.txt" />
+              <RegistryValue Root="HKCU" Key="Software\uninstall-tool\Installer" Name="Location"
+                             Value="[INSTALLFOLDER]" Type="string" KeyPath="yes" />
+              <RemoveFolder Id="RemoveUninstallToolFolder" On="uninstall" />
+              <RemoveFolder Id="RemoveEmptyProgramsFolder" Directory="UserPrograms" On="uninstall" />
+            </Component>
+            <Component Id="CommandLine" Guid="1206D62B-DAAC-499C-8AAC-3729AED85A99" Win64="yes">
+              <File Id="UninstallToolCli" Name="uninstall-tool-cli.exe" Source="$(var.SourceDir)\uninstall-tool-cli.exe" />
+              <RegistryValue Root="HKCU" Key="Software\uninstall-tool\Installer" Name="CLI"
+                             Value="[#UninstallToolCli]" Type="string" KeyPath="yes" />
+            </Component>
+            <Component Id="AppIcon" Guid="60A9A9D6-7A34-4A2D-B259-048747C5C593" Win64="yes">
+              <File Id="UninstallToolIcon" Name="uninstall-tool.ico" Source="uninstall-tool.ico" />
+              <RegistryValue Root="HKCU" Key="Software\uninstall-tool\Installer" Name="Icon"
+                             Value="[#UninstallToolIcon]" Type="string" KeyPath="yes" />
+            </Component>
+            <Component Id="ExplorerVerbs" Guid="B1D12585-F75A-4905-8355-03F7E4C522D5" Win64="yes">
+              <RegistryValue Root="HKCU" Key="Software\uninstall-tool\Installer" Name="Explorer"
+                             Value="1" Type="integer" KeyPath="yes" />
+              <?foreach ext in exe;msi ?>
+                <RegistryKey Root="HKCU" Key="Software\Classes\SystemFileAssociations\.$(var.ext)\shell\uninstall-tool.Track">
+                  <RegistryValue Type="string" Value="Track with uninstall-tool" />
+                  <RegistryValue Type="string" Name="Icon" Value="&quot;[INSTALLFOLDER]uninstall-tool.ico&quot;" />
+                  <RegistryValue Type="string" Name="MultiSelectModel" Value="Single" />
+                  <RegistryValue Key="command" Type="string" Value="&quot;[INSTALLFOLDER]uninstall-tool.exe&quot; --track &quot;%1&quot;" />
+                </RegistryKey>
+              <?endforeach?>
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartMenu" Guid="AB1FF423-9D0D-4C79-91A0-288FC613B86F" Win64="yes">
+          <Shortcut Id="StartUninstallTool" Name="uninstall-tool" Target="[INSTALLFOLDER]uninstall-tool.exe" Icon="UninstallTool.ico"
+                    Description="Manage Windows applications" WorkingDirectory="INSTALLFOLDER" />
+          <RegistryValue Root="HKCU" Key="Software\uninstall-tool\Installer" Name="StartMenu"
+                         Value="1" Type="integer" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </Directory>
+    <Feature Id="UninstallTool" Title="uninstall-tool" Level="1" Absent="disallow" AllowAdvertise="no">
+      <ComponentRef Id="DesktopApp" />
+      <ComponentRef Id="CommandLine" />
+      <ComponentRef Id="AppIcon" />
+      <ComponentRef Id="StartMenu" />
+    </Feature>
+    <Feature Id="Explorer" Title="Track with uninstall-tool" Level="2" AllowAdvertise="no">
+      <ComponentRef Id="ExplorerVerbs" />
+    </Feature>
+
+    <Binary Id="SetupIcon" SourceFile="uninstall-tool.ico" />
+    <UI Id="UninstallToolSetupUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="9" Bold="yes" />
+      <TextStyle Id="UninstallToolTitle" FaceName="Segoe UI" Size="17" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <Property Id="WixUI_Mode" Value="Minimal" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <Dialog Id="UninstallToolOptionsDlg" Width="370" Height="270" Title="uninstall-tool Setup">
+        <Control Id="Icon" Type="Icon" X="18" Y="16" Width="36" Height="36" IconSize="32" Text="SetupIcon" />
+        <Control Id="Heading" Type="Text" X="60" Y="18" Width="284" Height="28" Text="{\UninstallToolTitle}Install uninstall-tool" />
+        <Control Id="Features" Type="Text" X="20" Y="62" Width="329" Height="34"
+                 Text="Install the desktop app and command-line tool for your Windows account. Find uninstall-tool in the Start menu." />
+        <Control Id="Location" Type="Text" X="20" Y="101" Width="330" Height="32" NoPrefix="yes" Text="[INSTALLFOLDER]" />
+        <Control Id="Menu" Type="CheckBox" X="20" Y="145" Width="333" Height="20"
+                 Property="UNINSTALL_TOOL_CONTEXT_MENU" CheckBoxValue="1" Text="Add &quot;Track with uninstall-tool&quot; to File Explorer" />
+        <Control Id="Detail" Type="Text" X="32" Y="169" Width="304" Height="46"
+                 Text="Right-click an EXE or MSI installer to track its changes. On Windows 11, choose Show more options to see this command." />
+        <Control Id="Rule" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Install" Type="PushButton" X="214" Y="242" Width="72" Height="19" Default="yes" Text="&amp;Install">
+          <Publish Event="AddLocal" Value="Explorer" Order="1">UNINSTALL_TOOL_CONTEXT_MENU = "1"</Publish>
+          <Publish Event="EndDialog" Value="Return" Order="2">1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="294" Y="242" Width="60" Height="19" Cancel="yes" Text="Cancel">
+          <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
+        </Control>
+      </Dialog>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999">1</Publish>
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg">1</Publish>
+      <InstallUISequence>
+        <Show Dialog="UninstallToolOptionsDlg" Before="ProgressDlg">NOT Installed AND NOT RESUME</Show>
+      </InstallUISequence>
+    </UI>
+    <UIRef Id="WixUI_Common" />
+  </Product>
+</Wix>
